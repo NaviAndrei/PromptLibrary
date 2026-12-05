@@ -110,10 +110,15 @@ export function VariableInjector({ body }: VariableInjectorProps) {
             return;
         }
         
+        const activeNames = new Set(variables.map(v => v.name));
+        const scopedValues = Object.fromEntries(
+            Object.entries(values).filter(([key]) => activeNames.has(key))
+        );
+
         const newPreset: VariablePreset = {
             id: crypto.randomUUID(),
             name: presetName.trim(),
-            values: { ...values },
+            values: scopedValues,
         };
         
         setPresets(prev => [newPreset, ...prev]);

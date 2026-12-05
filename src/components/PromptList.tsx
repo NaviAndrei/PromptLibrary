@@ -27,7 +27,7 @@ interface PromptRowProps {
   onExport: (p: Prompt) => void;
   onViewHistory: (id: string) => void;
   onDelete: (id: string) => void;
-  onToggleExpand: (id: string) => void;
+  onToggleExpand: (id: string, body: string) => void;
 }
 
 // Hoisted outside PromptList so list updates preserve row identity, state, and focus
@@ -178,7 +178,7 @@ function PromptCardTags({
 interface PromptCardBodyProps {
   prompt: Prompt;
   isExpanded: boolean;
-  onToggleExpand: (id: string) => void;
+  onToggleExpand: (id: string, body: string) => void;
 }
 
 function PromptCardBody({
@@ -195,7 +195,7 @@ function PromptCardBody({
       {isExpanded ? (
         <>
           <pre className="expanded-body">{prompt.body}</pre>
-          <VariableInjector body={prompt.body} />
+          <VariableInjector key={prompt.body} body={prompt.body} />
         </>
       ) : (
         <pre className="collapsed">
@@ -210,7 +210,7 @@ function PromptCardBody({
           type="button"
           className="expand-btn"
           aria-expanded={isExpanded}
-          onClick={() => onToggleExpand(prompt.id)}
+          onClick={() => onToggleExpand(prompt.id, prompt.body)}
         >
           {isExpanded ? (
             <>
@@ -248,7 +248,9 @@ export function PromptList({
   getVersions,
   workspaces,
 }: PromptListProps) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [expandedBodyById, setExpandedBodyById] = useState<
+    Record<string, string>
+  >({});
   const [historyPromptId, setHistoryPromptId] = useState<string | null>(null);
   const [exportPrompt, setExportPrompt] = useState<Prompt | null>(null);
 
@@ -318,14 +320,15 @@ export function PromptList({
     toast.success(`Batch exported ${prompts.length} prompts!`);
   };
 
-  const toggleExpand = (id: string) => {
-    const newSet = new Set(expandedIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
-    }
-    setExpandedIds(newSet);
+  const toggleExpand = (id: string, body: string) => {
+    setExpandedBodyById((prev) => {
+      if (prev[id] === body) {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: body };
+    });
   };
 
   if (prompts.length === 0) {
@@ -415,7 +418,7 @@ export function PromptList({
             key={prompt.id}
             prompt={prompt}
             workspace={prompt.workspaceId ? workspaceMap[prompt.workspaceId] : null}
-            isExpanded={expandedIds.has(prompt.id)}
+            isExpanded={expandedBodyById[prompt.id] === prompt.body}
             style={{ position: 'relative' }}
             onEdit={onEdit}
             onCopy={handleCopy}
