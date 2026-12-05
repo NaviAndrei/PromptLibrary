@@ -260,11 +260,8 @@ export function TemplateManager({ onAddAsPrompt }: TemplateManagerProps) {
         {templates.map((t) => (
           <li
             key={t.id}
-            className="workspace-item"
-            onClick={() => loadTemplateIntoForm(t)}
+            className="workspace-item template-item"
             style={{
-              flexDirection: 'column',
-              alignItems: 'flex-start',
               padding: '0.75rem',
               borderColor:
                 editingTemplateId === t.id ? 'var(--primary-color)' : undefined,
@@ -274,13 +271,10 @@ export function TemplateManager({ onAddAsPrompt }: TemplateManagerProps) {
                   : undefined,
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                width: '100%',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
+            <button
+              type="button"
+              className="workspace-select-btn template-select-btn"
+              onClick={() => loadTemplateIntoForm(t)}
             >
               <span
                 style={{
@@ -291,45 +285,46 @@ export function TemplateManager({ onAddAsPrompt }: TemplateManagerProps) {
               >
                 {t.name}
               </span>
-              <button
-                type="button"
-                className="btn-icon workspace-delete-btn"
-                onClick={(e) => handleDelete(e, t.id)}
-                title="Delete template"
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  color: 'var(--text-muted)',
+                  marginTop: '0.2rem',
+                }}
               >
-                <Trash2 size={12} />
-              </button>
-            </div>
-            <span
-              style={{
-                fontSize: '0.75rem',
-                color: 'var(--text-muted)',
-                marginTop: '0.2rem',
-              }}
-            >
-              {t.description || 'No description'}
-            </span>
-            <div
-              style={{
-                display: 'flex',
-                gap: '0.4rem',
-                marginTop: '0.5rem',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span className="tag-badge" style={{ fontSize: '0.65rem' }}>
-                <Tag size={10} /> {t.category}
+                {t.description || 'No description'}
               </span>
-              {t.variables.map((v) => (
-                <span
-                  key={v}
-                  className="model-badge"
-                  style={{ fontSize: '0.65rem', background: 'var(--bg-color)' }}
-                >
-                  {v}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.4rem',
+                  marginTop: '0.5rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span className="tag-badge" style={{ fontSize: '0.65rem' }}>
+                  <Tag size={10} /> {t.category}
                 </span>
-              ))}
-            </div>
+                {t.variables.map((v) => (
+                  <span
+                    key={v}
+                    className="model-badge"
+                    style={{ fontSize: '0.65rem', background: 'var(--bg-color)' }}
+                  >
+                    {v}
+                  </span>
+                ))}
+              </div>
+            </button>
+            <button
+              type="button"
+              className="btn-icon workspace-delete-btn template-delete-btn"
+              onClick={(e) => handleDelete(e, t.id)}
+              aria-label={`Delete template ${t.name}`}
+              title="Delete template"
+            >
+              <Trash2 size={12} />
+            </button>
           </li>
         ))}
       </ul>

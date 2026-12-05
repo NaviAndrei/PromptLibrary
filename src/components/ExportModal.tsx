@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, FileJson, X } from 'lucide-react';
 import type { Prompt } from '../types';
@@ -16,13 +16,24 @@ export function ExportModal({
   onExportMD,
   onExportJSON,
 }: ExportModalProps) {
+  const onCloseRef = useRef(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+    document.addEventListener('keydown', handleKeyDown);
+    dialogRef.current?.focus();
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleExportMD = () => {
     onExportMD(prompt);
@@ -39,6 +50,8 @@ export function ExportModal({
   return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal-content export-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -47,7 +60,13 @@ export function ExportModal({
       >
         <div className="modal-header">
           <h3 id="export-modal-title">Export "{prompt.title}"</h3>
-          <button className="btn-icon" onClick={onClose} title="Close">
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={onClose}
+            aria-label="Close export modal"
+            title="Close"
+          >
             <X size={18} />
           </button>
         </div>

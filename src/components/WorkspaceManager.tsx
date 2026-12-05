@@ -144,7 +144,6 @@ export function WorkspaceManager({
         {/* "All" option */}
         <li
           className={`workspace-item ${currentWorkspaceId === null ? 'active' : ''}`}
-          onClick={() => onSelect(null)}
           onDragOver={(e) => {
             e.preventDefault();
             (e.currentTarget as HTMLElement).classList.add('drag-over');
@@ -160,15 +159,21 @@ export function WorkspaceManager({
             if (promptId && onMovePrompt) onMovePrompt(promptId, null);
           }}
         >
-          <span>🗂️</span>
-          <span className="workspace-item-name">All Prompts</span>
+          <button
+            type="button"
+            className="workspace-select-btn"
+            onClick={() => onSelect(null)}
+            aria-current={currentWorkspaceId === null ? 'true' : undefined}
+          >
+            <span>🗂️</span>
+            <span className="workspace-item-name">All Prompts</span>
+          </button>
         </li>
 
         {workspaces.map((ws) => (
           <li
             key={ws.id}
             className={`workspace-item ${currentWorkspaceId === ws.id ? 'active' : ''}`}
-            onClick={() => onSelect(ws.id)}
             onDragOver={(e) => {
               e.preventDefault();
               (e.currentTarget as HTMLElement).classList.add('drag-over');
@@ -185,16 +190,24 @@ export function WorkspaceManager({
             }}
             style={{ borderLeft: `3px solid ${ws.color}` }}
           >
-            <span>{ws.icon}</span>
-            <span className="workspace-item-name">{ws.name}</span>
             <button
+              type="button"
+              className="workspace-select-btn"
+              onClick={() => onSelect(ws.id)}
+              aria-current={currentWorkspaceId === ws.id ? 'true' : undefined}
+            >
+              <span>{ws.icon}</span>
+              <span className="workspace-item-name">{ws.name}</span>
+            </button>
+            <button
+              type="button"
               className="btn-icon workspace-delete-btn"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={() => {
                 if (window.confirm(`Delete workspace "${ws.name}"?`)) {
                   onDelete(ws.id);
                 }
               }}
+              aria-label={`Delete workspace ${ws.name}`}
               title="Delete workspace"
             >
               <Trash2 size={12} />
