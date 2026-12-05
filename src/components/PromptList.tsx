@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import type { ReactElement } from 'react';
 import type { Prompt, PromptVersion, Workspace } from '../types';
 import { toast } from 'sonner';
 import {
@@ -18,11 +17,57 @@ import { hasVariables } from '../utils/variables';
 import { VersionHistory } from './VersionHistory';
 import { ExportModal } from './ExportModal';
 
-interface ListChildData<T = unknown> {
-  index: number;
-  style: React.CSSProperties;
-  data: T;
-  isScrolling?: boolean;
+interface PromptRowProps {
+  prompt: Prompt;
+  workspace?: Workspace | null;
+  isExpanded: boolean;
+  style?: React.CSSProperties;
+  onEdit: (p: Prompt) => void;
+  onCopy: (body: string) => void;
+  onExport: (p: Prompt) => void;
+  onViewHistory: (id: string) => void;
+  onDelete: (id: string) => void;
+  onToggleExpand: (id: string) => void;
+}
+
+// Hoisted outside PromptList so list updates preserve row identity, state, and focus
+function PromptRow({
+  prompt,
+  workspace,
+  isExpanded,
+  style,
+  onEdit,
+  onCopy,
+  onExport,
+  onViewHistory,
+  onDelete,
+  onToggleExpand,
+}: PromptRowProps) {
+  return (
+    <div style={style} className="prompt-card-wrapper">
+      <div className="prompt-card card">
+        <div className="prompt-header">
+          <PromptCardHeader prompt={prompt} workspace={workspace} />
+          <PromptCardActions
+            prompt={prompt}
+            onEdit={onEdit}
+            onCopy={onCopy}
+            onExport={onExport}
+            onViewHistory={onViewHistory}
+            onDelete={onDelete}
+          />
+        </div>
+
+        <PromptCardTags tags={prompt.tags} bodyLength={prompt.body.length} />
+
+        <PromptCardBody
+          prompt={prompt}
+          isExpanded={isExpanded}
+          onToggleExpand={onToggleExpand}
+        />
+      </div>
+    </div>
+  );
 }
 
 // Sub-component for the top section of a prompt card
@@ -295,47 +340,6 @@ export function PromptList({
     ? prompts.find((p) => p.id === historyPromptId)
     : null;
 
-  // Rendering an individual row for virtualization (v2 API)
-  const PromptRow = ({
-    index,
-    style,
-    data,
-  }: ListChildData<Prompt[]>): ReactElement | null => {
-    const prompt = data[index];
-    if (!prompt) return null;
-
-    const isExpanded = expandedIds.has(prompt.id);
-    const promptWorkspace = prompt.workspaceId
-      ? workspaceMap[prompt.workspaceId]
-      : null;
-
-    return (
-      <div style={style} className="prompt-card-wrapper">
-        <div className="prompt-card card">
-          <div className="prompt-header">
-            <PromptCardHeader prompt={prompt} workspace={promptWorkspace} />
-            <PromptCardActions
-              prompt={prompt}
-              onEdit={onEdit}
-              onCopy={handleCopy}
-              onExport={setExportPrompt}
-              onViewHistory={setHistoryPromptId}
-              onDelete={onDelete}
-            />
-          </div>
-
-          <PromptCardTags tags={prompt.tags} bodyLength={prompt.body.length} />
-
-          <PromptCardBody
-            prompt={prompt}
-            isExpanded={isExpanded}
-            onToggleExpand={toggleExpand}
-          />
-        </div>
-      </div>
-    );
-  };
-
   return (
     <>
       <div
@@ -406,12 +410,19 @@ export function PromptList({
       )}
 
       <div className={`prompt-list ${viewMode}`} id="prompt-list">
-        {prompts.map((_: Prompt, idx: number) => (
+        {prompts.map((prompt) => (
           <PromptRow
-            key={prompts[idx].id}
-            index={idx}
+            key={prompt.id}
+            prompt={prompt}
+            workspace={prompt.workspaceId ? workspaceMap[prompt.workspaceId] : null}
+            isExpanded={expandedIds.has(prompt.id)}
             style={{ position: 'relative' }}
-            data={prompts}
+            onEdit={onEdit}
+            onCopy={handleCopy}
+            onExport={setExportPrompt}
+            onViewHistory={setHistoryPromptId}
+            onDelete={onDelete}
+            onToggleExpand={toggleExpand}
           />
         ))}
       </div>
