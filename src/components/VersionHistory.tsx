@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type { PromptVersion } from '../types';
 import { X, Clock } from 'lucide-react';
+import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 interface VersionHistoryProps {
     promptTitle: string;
@@ -90,24 +91,8 @@ function formatDate(iso: string): string {
 }
 
 export function VersionHistory({ promptTitle, versions, onClose }: VersionHistoryProps) {
-    const onCloseRef = useRef(onClose);
     const dialogRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        onCloseRef.current = onClose;
-    }, [onClose]);
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                onCloseRef.current();
-            }
-        };
-        document.addEventListener('keydown', handleKeyDown);
-        dialogRef.current?.focus();
-        return () => document.removeEventListener('keydown', handleKeyDown);
-    }, []);
+    useModalAccessibility(dialogRef, onClose);
 
     // Sort versions from newest to oldest
     const sorted = [...versions].sort(

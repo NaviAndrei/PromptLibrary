@@ -142,8 +142,8 @@ function PromptCardBody({
   onToggleExpand,
 }: PromptCardBodyProps) {
   const isLongBody = prompt.body.length > 100;
-  const promptHasVariables = hasVariables(prompt.body);
-  const canExpand = isLongBody || promptHasVariables;
+  // Short-circuit before running regex so large collapsed cards never scan full bodies
+  const canExpand = isLongBody || hasVariables(prompt.body);
 
   return (
     <div className="prompt-body-preview">

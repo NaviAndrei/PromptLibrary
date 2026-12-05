@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FileText, FileJson, X } from 'lucide-react';
 import type { Prompt } from '../types';
+import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 interface ExportModalProps {
   prompt: Prompt;
@@ -16,24 +17,8 @@ export function ExportModal({
   onExportMD,
   onExportJSON,
 }: ExportModalProps) {
-  const onCloseRef = useRef(onClose);
   const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    dialogRef.current?.focus();
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useModalAccessibility(dialogRef, onClose);
 
   const handleExportMD = () => {
     onExportMD(prompt);
