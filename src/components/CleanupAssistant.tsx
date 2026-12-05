@@ -26,6 +26,7 @@ interface Suggestion {
 export function CleanupAssistant({ prompts, onDelete }: CleanupAssistantProps) {
   // Stable reference for "current" time to satisfy purity rules
   const [now] = useState(() => Date.now());
+  const [showAll, setShowAll] = useState(false);
 
   const suggestions = useMemo(() => {
     const list: Suggestion[] = [];
@@ -120,7 +121,7 @@ export function CleanupAssistant({ prompts, onDelete }: CleanupAssistantProps) {
           gap: '0.75rem',
         }}
       >
-        {suggestions.slice(0, 3).map((s) => (
+        {(showAll ? suggestions : suggestions.slice(0, 3)).map((s) => (
           <li
             key={s.id}
             style={{
@@ -171,16 +172,16 @@ export function CleanupAssistant({ prompts, onDelete }: CleanupAssistantProps) {
       </ul>
 
       {suggestions.length > 3 && (
-        <div
-          style={{
-            fontSize: '0.75rem',
-            color: 'var(--text-muted)',
-            marginTop: '0.5rem',
-            textAlign: 'center',
-          }}
+        <button
+          type="button"
+          className="btn-secondary cleanup-toggle-btn"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((prev) => !prev)}
         >
-          + {suggestions.length - 3} more suggestions
-        </div>
+          {showAll
+            ? 'Show fewer suggestions'
+            : `+ ${suggestions.length - 3} more suggestions`}
+        </button>
       )}
     </div>
   );

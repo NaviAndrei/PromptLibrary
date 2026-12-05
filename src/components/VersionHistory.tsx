@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { PromptVersion } from '../types';
 import { X, Clock } from 'lucide-react';
+import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 interface VersionHistoryProps {
     promptTitle: string;
@@ -90,6 +91,9 @@ function formatDate(iso: string): string {
 }
 
 export function VersionHistory({ promptTitle, versions, onClose }: VersionHistoryProps) {
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useModalAccessibility(dialogRef, onClose);
+
     // Sort versions from newest to oldest
     const sorted = [...versions].sort(
         (a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime()
@@ -97,14 +101,30 @@ export function VersionHistory({ promptTitle, versions, onClose }: VersionHistor
 
     return (
         <div className="modal-overlay" onClick={onClose} id="history-modal">
-            <div className="modal-content version-history-modal" onClick={e => e.stopPropagation()}>
+            <div
+                ref={dialogRef}
+                tabIndex={-1}
+                className="modal-content version-history-modal"
+                onClick={e => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="history-modal-title"
+            >
                 <div className="modal-header">
-                    <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <h3 id="history-modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <Clock size={18} /> Version History
                     </h3>
                     <div className="version-history-header-meta">
                         <span className="version-history-title-text" title={promptTitle}>{promptTitle}</span>
-                        <button className="btn-icon" onClick={onClose}><X size={18} /></button>
+                        <button
+                            type="button"
+                            className="btn-icon"
+                            onClick={onClose}
+                            aria-label="Close version history"
+                            title="Close"
+                        >
+                            <X size={18} />
+                        </button>
                     </div>
                 </div>
 

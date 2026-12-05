@@ -225,7 +225,7 @@ function App() {
           <h1>Prompt Library</h1>
           <p>Manage, filter, and synchronize your AI prompts.</p>
         </div>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <div className="header-actions">
           <button
             className="btn-icon hamburger-btn"
             ref={toggleButtonRef}

@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import type { ReactElement } from 'react';
 import type { Prompt, PromptVersion, Workspace } from '../types';
 import { toast } from 'sonner';
 import {
@@ -14,14 +13,61 @@ import {
   List as ListIcon,
 } from 'lucide-react';
 import { VariableInjector } from './VariableInjector';
+import { hasVariables } from '../utils/variables';
 import { VersionHistory } from './VersionHistory';
 import { ExportModal } from './ExportModal';
 
-interface ListChildData<T = unknown> {
-  index: number;
-  style: React.CSSProperties;
-  data: T;
-  isScrolling?: boolean;
+interface PromptRowProps {
+  prompt: Prompt;
+  workspace?: Workspace | null;
+  isExpanded: boolean;
+  style?: React.CSSProperties;
+  onEdit: (p: Prompt) => void;
+  onCopy: (body: string) => void;
+  onExport: (p: Prompt) => void;
+  onViewHistory: (id: string) => void;
+  onDelete: (id: string) => void;
+  onToggleExpand: (id: string, body: string) => void;
+}
+
+// Hoisted outside PromptList so list updates preserve row identity, state, and focus
+function PromptRow({
+  prompt,
+  workspace,
+  isExpanded,
+  style,
+  onEdit,
+  onCopy,
+  onExport,
+  onViewHistory,
+  onDelete,
+  onToggleExpand,
+}: PromptRowProps) {
+  return (
+    <div style={style} className="prompt-card-wrapper">
+      <div className="prompt-card card">
+        <div className="prompt-header">
+          <PromptCardHeader prompt={prompt} workspace={workspace} />
+          <PromptCardActions
+            prompt={prompt}
+            onEdit={onEdit}
+            onCopy={onCopy}
+            onExport={onExport}
+            onViewHistory={onViewHistory}
+            onDelete={onDelete}
+          />
+        </div>
+
+        <PromptCardTags tags={prompt.tags} bodyLength={prompt.body.length} />
+
+        <PromptCardBody
+          prompt={prompt}
+          isExpanded={isExpanded}
+          onToggleExpand={onToggleExpand}
+        />
+      </div>
+    </div>
+  );
 }
 
 // Sub-component for the top section of a prompt card
@@ -132,7 +178,7 @@ function PromptCardTags({
 interface PromptCardBodyProps {
   prompt: Prompt;
   isExpanded: boolean;
-  onToggleExpand: (id: string) => void;
+  onToggleExpand: (id: string, body: string) => void;
 }
 
 function PromptCardBody({
@@ -140,33 +186,41 @@ function PromptCardBody({
   isExpanded,
   onToggleExpand,
 }: PromptCardBodyProps) {
+  const isLongBody = prompt.body.length > 100;
+  // Short-circuit before running regex so large collapsed cards never scan full bodies
+  const canExpand = isLongBody || hasVariables(prompt.body);
+
   return (
     <div className="prompt-body-preview">
       {isExpanded ? (
         <>
           <pre className="expanded-body">{prompt.body}</pre>
-          <VariableInjector body={prompt.body} />
+          <VariableInjector key={prompt.body} body={prompt.body} />
         </>
       ) : (
         <pre className="collapsed">
-          {prompt.body.length > 100
+          {isLongBody
             ? prompt.body.substring(0, 100) + '...'
             : prompt.body}
         </pre>
       )}
 
-      {prompt.body.length > 100 && (
+      {canExpand && (
         <button
+          type="button"
           className="expand-btn"
-          onClick={() => onToggleExpand(prompt.id)}
+          aria-expanded={isExpanded}
+          onClick={() => onToggleExpand(prompt.id, prompt.body)}
         >
           {isExpanded ? (
             <>
-              <ChevronUp size={16} /> Collapse
+              <ChevronUp size={16} />{' '}
+              {isLongBody ? 'Collapse' : 'Hide Variables'}
             </>
           ) : (
             <>
-              <ChevronDown size={16} /> Expand
+              <ChevronDown size={16} />{' '}
+              {isLongBody ? 'Expand' : 'Fill Variables'}
             </>
           )}
         </button>
@@ -194,7 +248,9 @@ export function PromptList({
   getVersions,
   workspaces,
 }: PromptListProps) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [expandedBodyById, setExpandedBodyById] = useState<
+    Record<string, string>
+  >({});
   const [historyPromptId, setHistoryPromptId] = useState<string | null>(null);
   const [exportPrompt, setExportPrompt] = useState<Prompt | null>(null);
 
@@ -264,14 +320,15 @@ export function PromptList({
     toast.success(`Batch exported ${prompts.length} prompts!`);
   };
 
-  const toggleExpand = (id: string) => {
-    const newSet = new Set(expandedIds);
-    if (newSet.has(id)) {
-      newSet.delete(id);
-    } else {
-      newSet.add(id);
-    }
-    setExpandedIds(newSet);
+  const toggleExpand = (id: string, body: string) => {
+    setExpandedBodyById((prev) => {
+      if (prev[id] === body) {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: body };
+    });
   };
 
   if (prompts.length === 0) {
@@ -285,47 +342,6 @@ export function PromptList({
   const historyPrompt = historyPromptId
     ? prompts.find((p) => p.id === historyPromptId)
     : null;
-
-  // Rendering an individual row for virtualization (v2 API)
-  const PromptRow = ({
-    index,
-    style,
-    data,
-  }: ListChildData<Prompt[]>): ReactElement | null => {
-    const prompt = data[index];
-    if (!prompt) return null;
-
-    const isExpanded = expandedIds.has(prompt.id);
-    const promptWorkspace = prompt.workspaceId
-      ? workspaceMap[prompt.workspaceId]
-      : null;
-
-    return (
-      <div style={style} className="prompt-card-wrapper">
-        <div className="prompt-card card">
-          <div className="prompt-header">
-            <PromptCardHeader prompt={prompt} workspace={promptWorkspace} />
-            <PromptCardActions
-              prompt={prompt}
-              onEdit={onEdit}
-              onCopy={handleCopy}
-              onExport={setExportPrompt}
-              onViewHistory={setHistoryPromptId}
-              onDelete={onDelete}
-            />
-          </div>
-
-          <PromptCardTags tags={prompt.tags} bodyLength={prompt.body.length} />
-
-          <PromptCardBody
-            prompt={prompt}
-            isExpanded={isExpanded}
-            onToggleExpand={toggleExpand}
-          />
-        </div>
-      </div>
-    );
-  };
 
   return (
     <>
@@ -397,12 +413,19 @@ export function PromptList({
       )}
 
       <div className={`prompt-list ${viewMode}`} id="prompt-list">
-        {prompts.map((_: Prompt, idx: number) => (
+        {prompts.map((prompt) => (
           <PromptRow
-            key={prompts[idx].id}
-            index={idx}
+            key={prompt.id}
+            prompt={prompt}
+            workspace={prompt.workspaceId ? workspaceMap[prompt.workspaceId] : null}
+            isExpanded={expandedBodyById[prompt.id] === prompt.body}
             style={{ position: 'relative' }}
-            data={prompts}
+            onEdit={onEdit}
+            onCopy={handleCopy}
+            onExport={setExportPrompt}
+            onViewHistory={setHistoryPromptId}
+            onDelete={onDelete}
+            onToggleExpand={toggleExpand}
           />
         ))}
       </div>
