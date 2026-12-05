@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Copy, Zap, Save, Bookmark, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { VARIABLE_PATTERN } from '../utils/variables';
 
 interface VariableInjectorProps {
     body: string; // The prompt body which can contain {{variables}}
@@ -36,7 +37,7 @@ const TYPE_MAP: Record<string, string> = {
 // Detects all unique variables of type {{name:type:options}} from text
 function extractVariables(text: string): (VariableInfo & { options?: string[] })[] {
     // Permissive regex to support {{var}}, {{var:type}}, {{var:select:a,b}}, and {{var=hint}}
-    const regex = /\{\{([\w\s-]+)(?:[:=]([^}]+))?\}\}/g;
+    const regex = new RegExp(VARIABLE_PATTERN.source, 'g');
     const seen = new Set<string>();
     const variables: (VariableInfo & { options?: string[] })[] = [];
     

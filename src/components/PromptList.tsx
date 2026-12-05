@@ -14,6 +14,7 @@ import {
   List as ListIcon,
 } from 'lucide-react';
 import { VariableInjector } from './VariableInjector';
+import { hasVariables } from '../utils/variables';
 import { VersionHistory } from './VersionHistory';
 import { ExportModal } from './ExportModal';
 
@@ -140,6 +141,10 @@ function PromptCardBody({
   isExpanded,
   onToggleExpand,
 }: PromptCardBodyProps) {
+  const isLongBody = prompt.body.length > 100;
+  const promptHasVariables = hasVariables(prompt.body);
+  const canExpand = isLongBody || promptHasVariables;
+
   return (
     <div className="prompt-body-preview">
       {isExpanded ? (
@@ -149,24 +154,28 @@ function PromptCardBody({
         </>
       ) : (
         <pre className="collapsed">
-          {prompt.body.length > 100
+          {isLongBody
             ? prompt.body.substring(0, 100) + '...'
             : prompt.body}
         </pre>
       )}
 
-      {prompt.body.length > 100 && (
+      {canExpand && (
         <button
+          type="button"
           className="expand-btn"
+          aria-expanded={isExpanded}
           onClick={() => onToggleExpand(prompt.id)}
         >
           {isExpanded ? (
             <>
-              <ChevronUp size={16} /> Collapse
+              <ChevronUp size={16} />{' '}
+              {isLongBody ? 'Collapse' : 'Hide Variables'}
             </>
           ) : (
             <>
-              <ChevronDown size={16} /> Expand
+              <ChevronDown size={16} />{' '}
+              {isLongBody ? 'Expand' : 'Fill Variables'}
             </>
           )}
         </button>
